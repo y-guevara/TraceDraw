@@ -14,10 +14,18 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.7'
-      - name: Extrair zip
-        run: if [ -f TraceDraw.zip ]; then unzip -o TraceDraw.zip; fi
-      - run: gradle assembleDebug --no-daemon
+      - name: Extrair zip e compilar
+        run: |
+          find . -iname '*.zip' -not -path './.git/*' -exec unzip -o -q {} \;
+          FILE=$(find . -name settings.gradle.kts -not -path './.git/*' | head -n 1)
+          if [ -z "$FILE" ]; then
+            echo "Projeto não encontrado. Envie o TraceDraw.zip para o repositório."
+            ls -R
+            exit 1
+          fi
+          cd "$(dirname "$FILE")"
+          gradle assembleDebug --no-daemon
       - uses: actions/upload-artifact@v4
         with:
           name: TraceDraw-apk
-          path: app/build/outputs/apk/debug/app-debug.apk
+          path: "**/app/build/outputs/apk/debug/app-debug.apk"
